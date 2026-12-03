@@ -6,7 +6,7 @@ import { ROUTES } from "../constants/routes.js";
 import { addMenuItem } from "../features/admin/index.js";
 import {
   getOrders,
-  ORDERS_KEY,
+  getUserOrders,
   removeOrder,
   updateOrderStatus,
 } from "../features/orders/index.js";
@@ -28,6 +28,7 @@ const STAFF_TABS = [
 // Đơn mẫu chỉ dùng để minh họa khi chưa có đơn thật.
 const EXAMPLE_ORDER = {
   id: "ORD-DEMO-001",
+  customerName: "Demo Customer",
   createdAt: "Today, 12:30 PM",
   items: [
     { name: "Phở Bò", quantity: 2 },
@@ -233,13 +234,25 @@ function getOrderStatusStyle(status) {
   return "bg-stone-100 text-stone-700";
 }
 
+function formatOrderDate(value) {
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? value : new Date(timestamp).toLocaleString();
+}
+
+function getNewestOrders(orders) {
+  return [...orders].sort(
+    (first, second) =>
+      Date.parse(second.createdAt) - Date.parse(first.createdAt),
+  );
+}
+
 // Danh sách đơn hàng, dùng được ở trang khách hàng và trang nhân viên.
-function OrderList({ orders, onRemove }) {
+function OrderList({ orders, onRemove, isBusy }) {
   if (orders.length === 0) {
     return <p className="py-7 text-xs text-[#918981]">No orders yet.</p>;
   }
 
-  const newestFirst = [...orders].reverse();
+  const newestFirst = getNewestOrders(orders);
 
   return (
     <div className="mt-8 grid gap-4">
@@ -249,10 +262,15 @@ function OrderList({ orders, onRemove }) {
           key={order.id}
         >
           <div className="min-w-0">
+            {order.customerName && (
+              <p className="mb-1 text-xs text-[#817970]">
+                Customer: {order.customerName}
+              </p>
+            )}
             <div className="flex flex-wrap items-baseline gap-3">
               <strong className="text-sm">{order.id}</strong>
               <span className="text-[11px] text-[#817970]">
-                {order.createdAt}
+                {formatOrderDate(order.createdAt)}
               </span>
             </div>
             <p className="mt-2 text-xs text-[#817970]">
@@ -275,7 +293,8 @@ function OrderList({ orders, onRemove }) {
             {onRemove && (
               <button
                 className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100"
-                onClick={() => onRemove(order.id)}
+                onClick={() => onRemove(order.recordId)}
+                disabled={isBusy}
                 type="button"
               >
                 Remove Order
@@ -288,30 +307,58 @@ function OrderList({ orders, onRemove }) {
   );
 }
 
-// Trang lịch sử đơn hàng; cập nhật khi một tab khác thay đổi dữ liệu.
-function OrderHistory({ isStaffPage }) {
-  const [orders, setOrders] = useState(getOrders);
+// Khách chỉ xem đơn của mình; staff có thể xem toàn bộ lịch sử.
+function OrderHistory({ user, isStaffPage }) {
+  const [orders, setOrders] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [busyOrderId, setBusyOrderId] = useState("");
+  const [error, setError] = useState("");
+  const userId = user.recordId || user.id;
 
   useEffect(() => {
-    function updateOrdersFromOtherTab(event) {
-      if (event.key === ORDERS_KEY) {
-        setOrders(getOrders());
-      }
-    }
+    let isMounted = true;
+    const loadOrders = isStaffPage ? getOrders() : getUserOrders(userId);
+    loadOrders
+      .then((loadedOrders) => {
+        if (isMounted) {
+          setOrders(loadedOrders);
+          setError("");
+        }
+      })
+      .catch((loadError) => {
+        console.error("Loading order history failed:", loadError);
+        if (isMounted) {
+          setError("Could not load order history. Please try again.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
-    window.addEventListener("storage", updateOrdersFromOtherTab);
     return () => {
-      window.removeEventListener("storage", updateOrdersFromOtherTab);
+      isMounted = false;
     };
-  }, []);
+  }, [isStaffPage, userId]);
 
-  function handleRemoveOrder(orderId) {
+  async function handleRemoveOrder(orderId) {
     const confirmed = window.confirm(
       "Are you sure you want to remove this order? This action cannot be undone.",
     );
     if (!confirmed) return;
 
-    setOrders(removeOrder(orderId));
+    setBusyOrderId(orderId);
+    setError("");
+    try {
+      await removeOrder(orderId);
+      setOrders(
+        isStaffPage ? await getOrders() : await getUserOrders(userId),
+      );
+    } catch (removeError) {
+      console.error("Removing order failed:", removeError);
+      setError("Could not remove the order. Please try again.");
+    } finally {
+      setBusyOrderId("");
+    }
   }
 
   return (
@@ -320,33 +367,51 @@ function OrderHistory({ isStaffPage }) {
       <p className="text-xs text-[#918981]">
         View your recent dining and takeout orders.
       </p>
-      <OrderList
-        orders={orders}
-        onRemove={isStaffPage ? null : handleRemoveOrder}
-      />
+      {isLoading ? (
+        <p className="py-7 text-xs text-[#918981]">Loading orders...</p>
+      ) : error ? (
+        <p className="py-7 text-xs text-[#a43e2d]" role="alert">{error}</p>
+      ) : (
+        <OrderList
+          orders={orders}
+          onRemove={isStaffPage ? null : handleRemoveOrder}
+          isBusy={Boolean(busyOrderId)}
+        />
+      )}
     </article>
   );
 }
 
-// Màn hình nhân viên để xem, cập nhật hoặc xóa đơn đang có.
+// Màn hình chỉ dành cho staff để xem, cập nhật hoặc xóa đơn đang có.
 function ActiveOrders() {
-  const [orders, setOrders] = useState(getOrders);
+  const [orders, setOrders] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [busyOrderId, setBusyOrderId] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    function updateOrdersFromOtherTab(event) {
-      if (event.key === ORDERS_KEY) {
-        setOrders(getOrders());
-      }
-    }
+    let isMounted = true;
+    getOrders()
+      .then((loadedOrders) => {
+        if (isMounted) setOrders(loadedOrders);
+      })
+      .catch((loadError) => {
+        console.error("Loading active orders failed:", loadError);
+        if (isMounted) {
+          setError("Could not load active orders. Please try again.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
-    window.addEventListener("storage", updateOrdersFromOtherTab);
     return () => {
-      window.removeEventListener("storage", updateOrdersFromOtherTab);
+      isMounted = false;
     };
   }, []);
 
-  function handleUpdateStatus(newStatus) {
+  async function handleUpdateStatus(newStatus) {
     if (!selectedOrderId) return;
 
     const confirmed = window.confirm(
@@ -357,21 +422,42 @@ function ActiveOrders() {
       return;
     }
 
-    setOrders(updateOrderStatus(selectedOrderId, newStatus));
-    setSelectedOrderId(null);
+    setBusyOrderId(selectedOrderId);
+    setError("");
+    try {
+      await updateOrderStatus(selectedOrderId, newStatus);
+      setOrders(await getOrders());
+      setSelectedOrderId(null);
+    } catch (updateError) {
+      console.error("Updating order status failed:", updateError);
+      setError("Could not update the order status. Please try again.");
+    } finally {
+      setBusyOrderId("");
+    }
   }
 
-  function handleRemoveOrder(orderId) {
+  async function handleRemoveOrder(orderId) {
     const confirmed = window.confirm(
       "Are you sure you want to remove this order? This action cannot be undone.",
     );
     if (!confirmed) return;
 
-    setOrders(removeOrder(orderId));
+    setBusyOrderId(orderId);
+    setError("");
+    try {
+      await removeOrder(orderId);
+      setOrders(await getOrders());
+    } catch (removeError) {
+      console.error("Removing order failed:", removeError);
+      setError("Could not remove the order. Please try again.");
+    } finally {
+      setBusyOrderId("");
+    }
   }
 
-  const newestFirst = [...orders].reverse();
-  const displayedOrders = orders.length ? newestFirst : [EXAMPLE_ORDER];
+  const displayedOrders = orders.length
+    ? getNewestOrders(orders)
+    : [EXAMPLE_ORDER];
 
   return (
     <>
@@ -383,10 +469,13 @@ function ActiveOrders() {
           </span>
         </h2>
         <p className="text-xs text-[#918981]">
-          Manage real-time incoming orders and update statuses.
+          View incoming orders and update statuses.
         </p>
 
-        <div className="mt-8 grid gap-4">
+        {error && <p className="mt-5 text-xs text-[#a43e2d]" role="alert">{error}</p>}
+        {isLoading ? (
+          <p className="py-7 text-xs text-[#918981]">Loading active orders...</p>
+        ) : !error && <div className="mt-8 grid gap-4">
           {displayedOrders.map((order) => (
             <div
               className="flex flex-col justify-between gap-5 rounded-lg border border-[#2a201b] p-5 sm:flex-row sm:items-center"
@@ -401,7 +490,7 @@ function ActiveOrders() {
                     </span>
                   )}
                   <span className="text-[11px] text-[#918981]">
-                    {order.createdAt}
+                    {formatOrderDate(order.createdAt)}
                   </span>
                   <span
                     className={`rounded-full border px-2.5 py-1 text-[10px] ${getOrderStatusStyle(order.status)}`}
@@ -414,6 +503,11 @@ function ActiveOrders() {
                     .map((item) => `${item.quantity}x ${item.name}`)
                     .join(", ")}
                 </p>
+                {order.customerName && (
+                  <p className="mt-1 text-xs text-[#817970]">
+                    Customer: {order.customerName}
+                  </p>
+                )}
               </div>
 
               <div className="grid justify-items-start gap-3 sm:justify-items-end">
@@ -423,15 +517,17 @@ function ActiveOrders() {
                 {!order.isExample && (
                   <div className="flex flex-wrap gap-2">
                     <button
-                      className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c]"
-                      onClick={() => setSelectedOrderId(order.id)}
+                      className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c] disabled:cursor-wait disabled:opacity-60"
+                      disabled={Boolean(busyOrderId)}
+                      onClick={() => setSelectedOrderId(order.recordId)}
                       type="button"
                     >
                       SET STATUS
                     </button>
                     <button
-                      className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100"
-                      onClick={() => handleRemoveOrder(order.id)}
+                      className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
+                      disabled={Boolean(busyOrderId)}
+                      onClick={() => handleRemoveOrder(order.recordId)}
                       type="button"
                     >
                       Remove
@@ -441,7 +537,7 @@ function ActiveOrders() {
               </div>
             </div>
           ))}
-        </div>
+        </div>}
       </article>
 
       {selectedOrderId && (
@@ -472,11 +568,14 @@ function ActiveOrders() {
             <h2 className="mt-3 font-serif text-2xl font-normal" id="statusTitle">
               Update Order
             </h2>
-            <p className="mt-1 text-xs text-[#918981]">{selectedOrderId}</p>
+            <p className="mt-1 text-xs text-[#918981]">
+              {orders.find((order) => order.recordId === selectedOrderId)?.id || selectedOrderId}
+            </p>
             <div className="mt-6 grid gap-2">
               {["New", "Preparing", "Ready", "Completed"].map((status) => (
                 <button
                   className="rounded border border-[#e4d9d0] bg-[#fbf7f2] px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] hover:border-[#c8542c] hover:text-[#c8542c]"
+                  disabled={Boolean(busyOrderId)}
                   key={status}
                   onClick={() => handleUpdateStatus(status)}
                   type="button"
@@ -686,7 +785,7 @@ function Dashboard({ user, onProfileUpdate, isStaffPage }) {
             />
           )}
           {activeTab === "orders" && (
-            <OrderHistory isStaffPage={isStaffPage} />
+            <OrderHistory user={user} isStaffPage={isStaffPage} />
           )}
           {isStaffPage && activeTab === "active" && <ActiveOrders />}
           {isStaffPage && activeTab === "menu-management" && <MenuManagement />}

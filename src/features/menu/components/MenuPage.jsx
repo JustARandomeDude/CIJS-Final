@@ -122,6 +122,8 @@ function MenuCart({
   onCheckoutRequest,
 }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   const cartItems = cart
     .map((item) => ({ ...item, dish: itemsById[item.id] }))
     .filter((item) => item.dish);
@@ -130,10 +132,19 @@ function MenuCart({
     0,
   );
 
-  function submitOrder() {
-    onCheckout(cartItems, total);
-    setCheckoutOpen(false);
-    onClose();
+  async function submitOrder() {
+    setIsSubmitting(true);
+    setCheckoutError("");
+    try {
+      await onCheckout(cartItems, total);
+      setCheckoutOpen(false);
+      onClose();
+    } catch (error) {
+      console.error("Placing order failed:", error);
+      setCheckoutError("Could not place your order. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -188,7 +199,10 @@ function MenuCart({
                 ))}
               </div>
               <div className="mt-5 flex justify-between border-t border-[#ebe4db] pt-4 font-serif text-base text-[#403a34]"><span>Total</span><strong className="font-normal">${total.toFixed(2)}</strong></div>
-              <button className="mt-5 w-full rounded bg-[#c8542c] px-4 py-3.5 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#a8431f]" onClick={submitOrder} type="button">BUY</button>
+              <p className="mt-3 text-xs text-[#a43e2d]" role="alert">{checkoutError}</p>
+              <button className="mt-2 w-full rounded bg-[#c8542c] px-4 py-3.5 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60" disabled={isSubmitting} onClick={submitOrder} type="button">
+                {isSubmitting ? "PLACING ORDER..." : "BUY"}
+              </button>
             </div>
           </div>
         </div>
@@ -267,13 +281,13 @@ export function MenuPage() {
     setCart(changeCartItem(cart, id, difference));
   }
 
-  function placeOrder(items, total) {
+  async function placeOrder(items, total) {
     if (!user) {
       navigate(ROUTES.LOGIN, { state: { redirectTo: ROUTES.MENU } });
       return;
     }
 
-    createOrder(items, total);
+    await createOrder(user, items, total);
     setCart([]);
     setMessage("Your order has been placed.");
   }

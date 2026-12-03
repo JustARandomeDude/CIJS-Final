@@ -94,3 +94,11 @@ export function updateResourceRecord(resourceName, recordId, data) {
 
   return request(resourceName, { recordId, method: "PUT", data });
 }
+
+export function deleteResourceRecord(resourceName, recordId) {
+  if (!recordId) {
+    throw new Error(`Cannot delete ${resourceName}: API record ID is missing.`);
+  }
+
+  return request(resourceName, { recordId, method: "DELETE" });
+}
