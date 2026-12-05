@@ -9,7 +9,10 @@ export function NavigationBar() {
   const currentPath = location.pathname;
   const isSignUpPage = currentPath === ROUTES.SIGNUP;
   const isLoginPage = currentPath === ROUTES.LOGIN;
-  const accountRoute = user?.staff ? ROUTES.STAFF : ROUTES.ACCOUNT;
+  const accountRoute =
+    user?.role === "staff" || user?.role === "manager"
+      ? ROUTES.STAFF
+      : ROUTES.ACCOUNT;
 
   return (
     <header className="relative z-10 flex h-[76px] items-center justify-between border-b border-[#C04C28] bg-[#2A1F1A] px-4 text-white sm:px-10">

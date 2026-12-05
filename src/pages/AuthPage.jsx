@@ -15,7 +15,7 @@ function AuthPage({ onLogin }) {
     const destination =
       location.state?.redirectTo === ROUTES.MENU
         ? ROUTES.MENU
-        : user.staff
+        : user.role === "staff" || user.role === "manager"
           ? ROUTES.STAFF
           : ROUTES.ACCOUNT;
     navigate(destination, { replace: true });
@@ -45,6 +45,7 @@ function AuthPage({ onLogin }) {
             <div className="mt-4 rounded bg-[#f7f3ec] p-3 text-[10px] leading-5 text-[#6e6961]">
               <p>Demo customer: customer1@moc.test / customer123</p>
               <p>Demo staff: staff1@moc.test / staff123</p>
+              <p>Demo manager: manager1@moc.test / manager123</p>
             </div>
           )}
 

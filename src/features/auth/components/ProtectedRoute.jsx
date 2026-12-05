@@ -7,7 +7,7 @@ export function ProtectedRoute({ user, staffOnly = false, children }) {
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
 
-  if (staffOnly && !user.staff) {
+  if (staffOnly && user.role !== "staff" && user.role !== "manager") {
     return <Navigate to={ROUTES.ACCOUNT} replace />;
   }
 

@@ -22,6 +22,10 @@ const ACCOUNT_TABS = [
 const STAFF_TABS = [
   ...ACCOUNT_TABS,
   { id: "active", icon: "▤", label: "Active Orders" },
+];
+
+const MANAGER_TABS = [
+  ...STAFF_TABS,
   { id: "menu-management", icon: "♜", label: "Menu Management" },
 ];
 
@@ -74,7 +78,7 @@ function AccountSidebar({
         ))}
       </nav>
 
-      {user.staff && !isStaffPage && (
+      {(user.role === "staff" || user.role === "manager") && !isStaffPage && (
         <Link
           className="mx-3.5 mt-5 block text-xs text-[#c8542c]"
           to={ROUTES.STAFF}
@@ -762,15 +766,19 @@ function MenuManagement() {
 // Bố cục chung cho trang khách hàng và trang nhân viên.
 function Dashboard({ user, onProfileUpdate, isStaffPage }) {
   const [activeTab, setActiveTab] = useState("profile");
-  const tabs = isStaffPage ? STAFF_TABS : ACCOUNT_TABS;
-  const currentUser = { ...user, staff: isStaffPage };
+  const isManager = user.role === "manager";
+  const tabs = isStaffPage
+    ? isManager
+      ? MANAGER_TABS
+      : STAFF_TABS
+    : ACCOUNT_TABS;
 
   return (
     <div className="min-h-screen bg-[#f7f3ec] font-sans text-[#2a201b]">
       <NavigationBar />
       <main className="mx-auto grid w-[calc(100%-2rem)] max-w-5xl gap-7 pb-16 pt-9 md:grid-cols-[230px_minmax(0,1fr)] md:gap-10 md:pt-12">
         <AccountSidebar
-          user={currentUser}
+          user={user}
           tabs={tabs}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -788,7 +796,9 @@ function Dashboard({ user, onProfileUpdate, isStaffPage }) {
             <OrderHistory user={user} isStaffPage={isStaffPage} />
           )}
           {isStaffPage && activeTab === "active" && <ActiveOrders />}
-          {isStaffPage && activeTab === "menu-management" && <MenuManagement />}
+          {isStaffPage && isManager && activeTab === "menu-management" && (
+            <MenuManagement />
+          )}
         </section>
       </main>
     </div>

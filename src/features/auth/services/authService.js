@@ -7,13 +7,20 @@ import {
 const USERS_RESOURCE = "Users";
 
 function makePublicUser(user) {
+  const validRoles = ["customer", "staff", "manager"];
+  const role = validRoles.includes(user.role)
+    ? user.role
+    : user.staff
+      ? "staff"
+      : "customer";
+
   return {
     id: String(user.id ?? user._id),
     recordId: user._id ? String(user._id) : null,
     name: user.name,
     email: user.email,
     phone: user.phone,
-    staff: Boolean(user.staff),
+    role,
   };
 }
 
@@ -49,7 +56,7 @@ export async function signup(name, email, password) {
     email: cleanEmail,
     password,
     phone: "",
-    staff: false,
+    role: "customer",
   };
   await createResourceRecord(USERS_RESOURCE, newUser);
 

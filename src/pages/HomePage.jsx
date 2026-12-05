@@ -46,7 +46,7 @@ export function HomePage({ user }) {
           <span>© 2026 Mộc Restaurant. All rights reserved. :) </span>
           <div className="flex gap-6">
             <Link className="hover:text-white" to={ROUTES.MENU}>Menu</Link>
-            <Link className="hover:text-white" to={user ? (user.staff ? ROUTES.STAFF : ROUTES.ACCOUNT) : ROUTES.LOGIN}>
+            <Link className="hover:text-white" to={user ? (user.role === "staff" || user.role === "manager" ? ROUTES.STAFF : ROUTES.ACCOUNT) : ROUTES.LOGIN}>
               {user ? "My account" : "Sign in"}
             </Link>
           </div>
