@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ROUTES } from '../../constants/routes.js'
 import banhMiImage from '../../assets/dish-banh-mi.jpg'
+import chaGioImage from '../../assets/dish-cha-gio.jpg'
 import goiCuonImage from '../../assets/dish-goi-cuon.jpg'
 import phoBoImage from '../../assets/dish-pho-bo.jpg'
+import phoGaImage from '../../assets/dish-pho-ga.jpg'
 
 const dishes = [
   {
@@ -21,7 +23,7 @@ const dishes = [
     category: 'Phở',
     price: 15,
     desc: 'Aromatic chicken broth, pulled chicken, rice noodles, fresh herbs.',
-    image: null,
+    image: phoGaImage,
   },
   {
     id: 3,
@@ -45,7 +47,7 @@ const dishes = [
     category: 'Appetizers',
     price: 11,
     desc: 'Crispy fried spring rolls filled with pork, mushroom, and glass noodles.',
-    image: null,
+    image: chaGioImage,
   },
 ]
 
