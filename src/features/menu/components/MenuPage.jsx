@@ -2,10 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { NavigationBar } from "../../../components/navigation/index.js";
-import banhMiImage from "../../../assets/dish-banh-mi.jpg";
-import comTamImage from "../../../assets/dish-com-tam.jpg";
-import goiCuonImage from "../../../assets/dish-goi-cuon.jpg";
-import phoBoImage from "../../../assets/dish-pho-bo.jpg";
 import { ROUTES } from "../../../constants/routes.js";
 import { useAuth } from "../../auth/index.js";
 import {
@@ -17,12 +13,6 @@ import {
 } from "../services/menuService.js";
 import { createOrder } from "../../orders/index.js";
 
-const imageByName = {
-  "dish-banh-mi.jpg": banhMiImage,
-  "dish-com-tam.jpg": comTamImage,
-  "dish-goi-cuon.jpg": goiCuonImage,
-  "dish-pho-bo.jpg": phoBoImage,
-};
 const categories = [
   ["all", "All"],
   ["appetizers", "Appetizers"],
@@ -33,7 +23,7 @@ const categories = [
 ];
 
 function imageSource(dish) {
-  return imageByName[dish.image] || dish.image || "";
+  return dish.image || "";
 }
 
 function MenuControls({ category, onCategoryChange, search, onSearch }) {
