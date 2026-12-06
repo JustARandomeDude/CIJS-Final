@@ -23,10 +23,13 @@ const categories = [
   ["beverages", "Beverages"],
 ];
 
+// Trang menu khách gồm bộ lọc, xem chi tiết món và luồng đặt hàng.
+// Lấy nguồn ảnh món ăn từ dữ liệu API.
 function imageSource(dish) {
   return dish.image || "";
 }
 
+// Cung cấp bộ lọc danh mục và tìm kiếm món ăn.
 function MenuControls({ category, onCategoryChange, search, onSearch }) {
   return (
     <section className="bg-[#f7f3ee] px-5 pt-4 sm:px-8">
@@ -67,6 +70,7 @@ function MenuControls({ category, onCategoryChange, search, onSearch }) {
   );
 }
 
+// Hiển thị chi tiết món và cho phép thêm món vào giỏ.
 function DishModal({ dish, onClose, onAdd }) {
   if (!dish) return null;
 
@@ -104,6 +108,7 @@ function DishModal({ dish, onClose, onAdd }) {
   );
 }
 
+// Quản lý giỏ hàng và điều hướng sang popup thanh toán.
 function MenuCart({
   cart,
   itemsById,
@@ -121,6 +126,7 @@ function MenuCart({
     0,
   );
 
+  // Kết nối form checkout với luồng lưu đơn của trang menu.
   async function submitOrder(checkoutDetails) {
     await onCheckout(cartItems, total, checkoutDetails);
   }
@@ -174,6 +180,7 @@ function MenuCart({
   );
 }
 
+// Điều phối tải menu, giỏ hàng, xác thực và tạo đơn.
 export function MenuPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -186,18 +193,22 @@ export function MenuPage() {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [message, setMessage] = useState("");
+  // Tạo lookup id -> món để giỏ lấy được dữ liệu hiển thị mà chỉ lưu id/số lượng.
   const itemsById = useMemo(
     () => Object.fromEntries(dishes.map((dish) => [dish.id, dish])),
     [dishes],
   );
+  // Áp dụng đồng thời điều kiện danh mục và chuỗi tìm kiếm trên tên/mô tả/danh mục.
   const filteredDishes = dishes.filter((dish) => {
     const matchesCategory = category === "all" || normalizeCategory(dish.category) === category;
     const query = search.trim().toLowerCase();
     const matchesSearch = `${dish.title} ${dish.description} ${dish.category}`.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
+  // Tính tổng số món trong giỏ để hiển thị badge và nút mở giỏ.
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  // Tải danh sách món từ API khi trang menu được mở.
   useEffect(() => {
     let isMounted = true;
     getMenuItems()
@@ -217,6 +228,7 @@ export function MenuPage() {
     };
   }, []);
 
+  // Đóng popup chi tiết hoặc giỏ hàng bằng phím Escape.
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === "Escape") {
@@ -228,6 +240,7 @@ export function MenuPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Kiểm tra đăng nhập rồi thêm món vào giỏ và mở giỏ hàng.
   function addToCart(dish) {
     if (!user) {
       navigate(ROUTES.LOGIN, { state: { redirectTo: ROUTES.MENU } });
@@ -240,10 +253,12 @@ export function MenuPage() {
     setCartOpen(true);
   }
 
+  // Cập nhật số lượng món trong giỏ.
   function changeQuantity(id, difference) {
     setCart(changeCartItem(cart, id, difference));
   }
 
+  // Gửi đơn kèm thông tin giao hàng lên API và xóa giỏ sau khi thành công.
   async function placeOrder(items, total, checkoutDetails) {
     if (!user) {
       navigate(ROUTES.LOGIN, { state: { redirectTo: ROUTES.MENU } });
@@ -255,6 +270,7 @@ export function MenuPage() {
     setMessage("Your order has been placed.");
   }
 
+  // Yêu cầu đăng nhập trước khi cho khách mở checkout.
   function openCheckout() {
     if (!user) {
       navigate(ROUTES.LOGIN, { state: { redirectTo: ROUTES.MENU } });

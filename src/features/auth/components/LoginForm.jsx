@@ -6,6 +6,7 @@ export function LoginForm({ onLogin }) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Đọc email/mật khẩu, gọi service và chuyển kết quả đăng nhập lên component cha.
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");

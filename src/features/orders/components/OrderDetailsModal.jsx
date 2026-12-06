@@ -1,6 +1,9 @@
+// Pop-up chỉ đọc để nhân viên xem đầy đủ thông tin giao hàng và món trong đơn.
 import { useEffect } from "react";
 
+// Hiển thị thông tin đã lưu của một đơn và hỗ trợ đóng bằng phím Escape.
 export function OrderDetailsModal({ order, onClose }) {
+  // Đăng ký thao tác đóng popup bằng bàn phím.
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === "Escape") onClose();
@@ -11,7 +14,9 @@ export function OrderDetailsModal({ order, onClose }) {
 
   if (!order) return null;
 
+  // Chuẩn hóa danh sách món để popup không lỗi khi dữ liệu API thiếu items.
   const items = Array.isArray(order.items) ? order.items : [];
+  // Chuyển tổng API thành số; phần hiển thị kiểm tra hợp lệ trước khi format tiền.
   const total = Number(order.total);
 
   return (
@@ -69,6 +74,7 @@ export function OrderDetailsModal({ order, onClose }) {
               <h3 className="mb-5 font-serif text-lg text-[#403a34]">Order Summary</h3>
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {items.map((item, index) => {
+                  // Giá dòng = đơn giá × số lượng; key dự phòng khi API thiếu id món.
                   const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
                   const quantity = Number(item.quantity || 0);
                   return (

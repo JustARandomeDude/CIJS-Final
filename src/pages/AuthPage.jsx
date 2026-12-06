@@ -9,6 +9,7 @@ function AuthPage({ onLogin }) {
   const isSignUp = location.pathname === ROUTES.SIGNUP;
   const navigate = useNavigate();
 
+  // Chọn nơi đến sau đăng nhập: quay lại menu nếu được yêu cầu, nếu không theo role.
   // Báo cho App biết người dùng đã đăng nhập, rồi chuyển đúng trang.
   function handleLogin(user) {
     onLogin(user);

@@ -1,7 +1,9 @@
 import { inspectResource } from "./apiClient.js";
 
+// Dùng để kiểm tra nhanh response của các resource trong console khi khởi chạy.
 const RESOURCES = ["Users", "Menu"];
 
+// In status/body của một resource và ghi riêng lỗi request để tiện debug API.
 async function printResource(resourceName) {
   console.group(`API resource: ${resourceName}`);
   try {
@@ -18,5 +20,5 @@ async function printResource(resourceName) {
   }
 }
 
-// Print both resource responses in the browser console when the app starts.
+// Kiểm tra song song Users và Menu mà không chặn quá trình render ứng dụng.
 Promise.all(RESOURCES.map(printResource));

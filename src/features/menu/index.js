@@ -1,4 +1,4 @@
-// Cửa xuất chung cho giao diện và xử lý menu.
+// Cửa xuất chung giao diện menu và hàm service phục vụ giỏ hàng.
 export { MenuPage } from "./components/index.js";
 export {
   addCartItem,

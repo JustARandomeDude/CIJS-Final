@@ -1,4 +1,4 @@
-// Thanh điều hướng
+// Hiển thị thanh điều hướng chính và dẫn tới trang tài khoản theo role.
 import { Link, useLocation } from "react-router";
 import { ROUTES } from "../../constants/routes.js";
 import { useAuth } from "../../features/auth/index.js";
@@ -9,6 +9,7 @@ export function NavigationBar() {
   const currentPath = location.pathname;
   const isSignUpPage = currentPath === ROUTES.SIGNUP;
   const isLoginPage = currentPath === ROUTES.LOGIN;
+  // Staff và manager vào dashboard nhân viên; khách hàng vào trang tài khoản cá nhân.
   const accountRoute =
     user?.role === "staff" || user?.role === "manager"
       ? ROUTES.STAFF

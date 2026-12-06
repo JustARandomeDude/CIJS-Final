@@ -1,3 +1,4 @@
+// Giới thiệu câu chuyện nhà hàng, điểm nổi bật và hình ảnh thương hiệu.
 import heroImage from '../../assets/heritage.jpg'
 
 function HeritageSection() {

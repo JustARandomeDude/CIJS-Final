@@ -6,6 +6,7 @@ export function SignupForm({ onLogin }) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Lấy dữ liệu form, tạo tài khoản và báo kết quả lên component cha.
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");

@@ -1,4 +1,4 @@
-// Carousel trong homepage
+// Hiển thị carousel món đặc trưng; số thẻ thay đổi theo kích thước màn hình.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ROUTES } from '../../constants/routes.js'
@@ -51,12 +51,15 @@ const dishes = [
   },
 ]
 
+// Chọn lát cắt vừa viewport; chỉ số đầu tiên luôn bị chặn trong phạm vi danh sách.
 function SignatureDishesSection() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [visibleCount, setVisibleCount] = useState(4)
   const maxIndex = dishes.length - visibleCount
+  // Món sẽ hiển thị là nhóm liên tục bắt đầu từ activeIndex.
   const visibleDishes = dishes.slice(activeIndex, activeIndex + visibleCount)
 
+  // Tính số món vừa màn hình và thu index hiện tại lại nếu cửa sổ bị thu nhỏ.
   useEffect(() => {
     const updateVisibleCount = () => {
       const count = window.innerWidth >= 768 ? 4 : window.innerWidth >= 640 ? 2 : 1
@@ -69,6 +72,7 @@ function SignatureDishesSection() {
     return () => window.removeEventListener('resize', updateVisibleCount)
   }, [])
 
+  // Chặn index để nút điều hướng không cuộn ra ngoài danh sách món.
   const showDish = (index) => setActiveIndex(Math.max(0, Math.min(maxIndex, index)))
 
   return (

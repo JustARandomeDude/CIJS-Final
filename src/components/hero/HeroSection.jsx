@@ -1,3 +1,4 @@
+// Hiển thị banner đầu trang với ảnh nền, thông điệp chính và CTA tới menu.
 import heroImage from '../../assets/hero-pho.jpg'
 import { Link } from 'react-router'
 import { ROUTES } from '../../constants/routes.js'

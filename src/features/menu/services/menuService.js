@@ -1,7 +1,8 @@
-// Menu data comes from the Menu API resource; the cart stays in page state.
+// Chuẩn hóa dữ liệu món từ API và cung cấp thao tác thuần cho giỏ hàng/giá.
 import { getResourceRecords } from "../../../api/apiClient.js";
 
 export async function getMenuItems() {
+  // Chuẩn hóa alias, id, giá và nguyên liệu để các màn hình dùng cùng một shape.
   const menuItems = await getResourceRecords("Menu");
   return menuItems.map((dish) => {
     const id = dish.id ?? dish._id;
@@ -29,7 +30,11 @@ export async function getMenuItems() {
       description: dish.description || dish.desc || "",
       story: dish.story || dish.history || "",
       price: `$${priceValue.toFixed(2)}`,
-      ingredients: Array.isArray(dish.ingredients) ? dish.ingredients : [],
+      ingredients: Array.isArray(dish.ingredients)
+        ? dish.ingredients
+        : typeof dish.ingredients === "string"
+          ? dish.ingredients.split(",").map((ingredient) => ingredient.trim()).filter(Boolean)
+          : [],
     };
   });
 }

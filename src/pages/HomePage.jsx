@@ -1,3 +1,4 @@
+// Lắp ghép trang chủ gồm navigation, hero, câu chuyện, món nổi bật và footer.
 import { Link } from "react-router";
 import { NavigationBar } from "../components/navigation/index.js";
 import HeroSection from "../components/hero/HeroSection.jsx";
@@ -6,6 +7,7 @@ import SignatureDishesSection from "../components/signature-dishes/SignatureDish
 import { ROUTES } from "../constants/routes.js";
 
 export function HomePage({ user }) {
+  // Nội dung từng section được tách component; footer giữ thông tin địa điểm và link nhanh.
   return (
     <div className="font-sans">
       <main className="min-h-screen bg-[#2A1F1A]">

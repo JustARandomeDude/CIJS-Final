@@ -1,9 +1,12 @@
+// Pop-up thanh toán dùng chung dữ liệu giỏ hàng và thu thập thông tin giao hàng.
 import { useEffect, useState } from "react";
 
+// Trả về đường dẫn hình ảnh an toàn để tránh render rỗng.
 function imageSource(dish) {
   return dish.image || "";
 }
 
+// Hiển thị form checkout và màn hình xác nhận sau khi API tạo đơn thành công.
 export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -13,6 +16,7 @@ export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
   const [checkoutError, setCheckoutError] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState(null);
 
+  // Cho phép đóng popup bằng phím Escape trong khi chưa gửi đơn.
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === "Escape" && !isSubmitting) onClose();
@@ -21,6 +25,7 @@ export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isSubmitting, onClose]);
 
+  // Gửi thông tin giao hàng và tạo đơn, đồng thời hiển thị kết quả xác nhận.
   async function submitOrder(event) {
     event.preventDefault();
     setIsSubmitting(true);
@@ -34,6 +39,7 @@ export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
         notes: notes.trim(),
       });
 
+      // Lưu thông tin xác nhận và tính tổng số phần món từ số lượng từng dòng giỏ.
       setSubmittedOrder({
         orderId: createdOrder?.orderNumber || createdOrder?.id || createdOrder?._id,
         fullName: fullName.trim(),
@@ -118,6 +124,7 @@ export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
             <aside className="flex flex-col justify-between border-t border-[#ebe4db] bg-[#faf7f2] p-5 sm:p-8 md:border-l md:border-t-0">
               <div>
                 <h3 className="mb-5 font-serif text-lg text-[#403a34]">Order Summary</h3>
+                {/* Tóm tắt từng món; thành tiền mỗi dòng là đơn giá nhân số lượng. */}
                 <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                   {cartItems.map(({ id, dish, quantity }) => (
                     <div className="grid grid-cols-[52px_1fr_auto] items-center gap-3 border-b border-[#ebe4db] py-2" key={id}>

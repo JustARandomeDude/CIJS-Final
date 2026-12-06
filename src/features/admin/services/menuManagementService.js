@@ -1,9 +1,13 @@
-// Create menu items in the Menu API resource.
-import { createResourceRecord } from "../../../api/apiClient.js";
+// Chuyển dữ liệu form thành schema Menu API và cung cấp thao tác thêm/sửa món.
+import {
+  createResourceRecord,
+  updateResourceRecord,
+} from "../../../api/apiClient.js";
 import { getPriceValue } from "../../menu/services/menuService.js";
 
-export function addMenuItem(menuItem) {
-  return createResourceRecord("Menu", {
+function toMenuRecord(menuItem) {
+  // Đổi tên field giao diện/API và đưa giá về dạng số trước khi lưu.
+  return {
     name: menuItem.title,
     category: menuItem.category,
     price: getPriceValue(menuItem.price),
@@ -11,5 +15,13 @@ export function addMenuItem(menuItem) {
     image: menuItem.image,
     history: menuItem.story,
     ingredients: menuItem.ingredients,
-  });
+  };
+}
+
+export function addMenuItem(menuItem) {
+  return createResourceRecord("Menu", toMenuRecord(menuItem));
+}
+
+export function updateMenuItem(recordId, menuItem) {
+  return updateResourceRecord("Menu", recordId, toMenuRecord(menuItem));
 }

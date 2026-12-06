@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 
 export const AuthContext = createContext(null);
 
+// Lấy context xác thực và báo lỗi ngay nếu component được dùng ngoài Provider.
 export function useAuth() {
   const auth = useContext(AuthContext);
 

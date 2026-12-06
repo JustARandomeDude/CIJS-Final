@@ -1,4 +1,4 @@
-// Cửa xuất chung cho các thao tác với đơn hàng.
+// Gom service đơn hàng và popup chi tiết thành API xuất chung của feature.
 export {
   createOrder,
   getOrders,

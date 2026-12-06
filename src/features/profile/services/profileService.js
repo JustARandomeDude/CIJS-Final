@@ -1,4 +1,4 @@
-// Update a profile in the Users API resource.
+// Kiểm tra thông tin trùng và cập nhật hồ sơ người dùng trong Users resource.
 import {
   getResourceRecords,
   updateResourceRecord,
@@ -6,6 +6,7 @@ import {
 
 export async function updateProfile(user, newValues) {
   const users = await getResourceRecords("Users");
+  // Bỏ qua chính record đang sửa rồi so trùng email/tên không phân biệt hoa thường.
   const duplicate = users.some((savedUser) => {
     const isCurrentUser =
       String(savedUser._id || savedUser.id) ===
@@ -23,6 +24,7 @@ export async function updateProfile(user, newValues) {
     throw new Error("An account with that name or email already exists.");
   }
 
+  // Ghi các trường mới lên API và trả về user đã được ghép để đồng bộ state ứng dụng.
   await updateResourceRecord("Users", user.recordId, newValues);
   const updatedUser = { ...user, ...newValues };
   return updatedUser;

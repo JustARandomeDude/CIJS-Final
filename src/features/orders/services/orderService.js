@@ -1,4 +1,4 @@
-// Order records live in the Order API resource; the cart remains in page state.
+// Đọc, chuẩn hóa và ghi đơn hàng vào API; giỏ vẫn được quản lý ở giao diện.
 import {
   createResourceRecord,
   deleteResourceRecord,
@@ -9,6 +9,7 @@ import { getPriceValue } from "../../menu/services/menuService.js";
 
 const ORDER_RESOURCE = "Order";
 
+// Chuẩn hóa dữ liệu API để dùng thống nhất id, userId và danh sách món.
 function normalizeOrder(order) {
   const recordId = order._id ?? order.id;
   if (recordId === undefined || recordId === null) {
@@ -24,15 +25,18 @@ function normalizeOrder(order) {
   };
 }
 
+// Tải toàn bộ đơn từ API Order.
 async function fetchOrders() {
   const records = await getResourceRecords(ORDER_RESOURCE);
   return records.map(normalizeOrder);
 }
 
+// Cung cấp danh sách đơn cho các màn hình lịch sử và quản trị.
 export function getOrders() {
   return fetchOrders();
 }
 
+// Lọc đơn theo người dùng hiện tại để hiển thị lịch sử cá nhân.
 export async function getUserOrders(userId) {
   if (userId === undefined || userId === null || userId === "") {
     throw new Error("Cannot load order history: user id is missing.");
@@ -42,6 +46,7 @@ export async function getUserOrders(userId) {
   return orders.filter((order) => order.userId === String(userId));
 }
 
+// Tạo bản ghi đơn mới và lưu thông tin khách hàng, địa chỉ cùng danh sách món.
 export function createOrder(user, items, total, checkoutDetails = {}) {
   const userId = user.recordId || user.id;
   if (!userId) {
@@ -56,6 +61,7 @@ export function createOrder(user, items, total, checkoutDetails = {}) {
     address: checkoutDetails.address || "",
     notes: checkoutDetails.notes || "",
     createdAt: new Date().toISOString(),
+    // Lưu giá đơn vị theo từng dòng để giữ được tổng chính xác khi giá menu đổi sau này.
     items: items.map(({ dish, quantity }) => ({
       menuItemId: dish.id,
       name: dish.title,
@@ -68,10 +74,12 @@ export function createOrder(user, items, total, checkoutDetails = {}) {
   });
 }
 
+// Xóa bản ghi đơn khỏi API Order.
 export function removeOrder(recordId) {
   return deleteResourceRecord(ORDER_RESOURCE, recordId);
 }
 
+// Cập nhật trạng thái mà không làm mất các trường dữ liệu khác của đơn.
 export async function updateOrderStatus(recordId, status) {
   const orders = await getResourceRecords(ORDER_RESOURCE);
   const order = orders.find(

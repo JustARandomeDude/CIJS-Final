@@ -1,4 +1,4 @@
-// Demo authentication backed by the Users resource.
+// Đọc/ghi resource Users để xác thực và tạo tài khoản trong demo.
 import {
   createResourceRecord,
   getResourceRecords,
@@ -6,6 +6,7 @@ import {
 
 const USERS_RESOURCE = "Users";
 
+// Chỉ đưa thông tin cần cho giao diện ra ngoài, đồng thời chuẩn hóa role cũ.
 function makePublicUser(user) {
   const validRoles = ["customer", "staff", "manager"];
   const role = validRoles.includes(user.role)
@@ -24,6 +25,7 @@ function makePublicUser(user) {
   };
 }
 
+// Tìm tài khoản theo email không phân biệt hoa thường rồi kiểm tra mật khẩu.
 export async function login(email, password) {
   const users = await getResourceRecords(USERS_RESOURCE);
   const user = users.find(
@@ -38,6 +40,7 @@ export async function login(email, password) {
   return makePublicUser(user);
 }
 
+// Kiểm tra trùng tên/email, tạo customer và tải lại record để trả id API chuẩn.
 export async function signup(name, email, password) {
   const users = await getResourceRecords(USERS_RESOURCE);
   const cleanName = name.trim();
