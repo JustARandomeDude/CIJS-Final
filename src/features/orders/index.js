@@ -6,3 +6,4 @@ export {
   removeOrder,
   updateOrderStatus,
 } from "./services/orderService.js";
+export { OrderDetailsModal } from "./components/OrderDetailsModal.jsx";

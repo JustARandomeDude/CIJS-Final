@@ -12,6 +12,7 @@ import {
   normalizeCategory,
 } from "../services/menuService.js";
 import { createOrder } from "../../orders/index.js";
+import { CheckoutModal } from "./CheckoutModal.jsx";
 
 const categories = [
   ["all", "All"],
@@ -112,8 +113,6 @@ function MenuCart({
   onCheckoutRequest,
 }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [checkoutError, setCheckoutError] = useState("");
   const cartItems = cart
     .map((item) => ({ ...item, dish: itemsById[item.id] }))
     .filter((item) => item.dish);
@@ -122,19 +121,8 @@ function MenuCart({
     0,
   );
 
-  async function submitOrder() {
-    setIsSubmitting(true);
-    setCheckoutError("");
-    try {
-      await onCheckout(cartItems, total);
-      setCheckoutOpen(false);
-      onClose();
-    } catch (error) {
-      console.error("Placing order failed:", error);
-      setCheckoutError("Could not place your order. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+  async function submitOrder(checkoutDetails) {
+    await onCheckout(cartItems, total, checkoutDetails);
   }
 
   return (
@@ -172,30 +160,15 @@ function MenuCart({
         </div>
       </aside>
       {checkoutOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
-          <button className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setCheckoutOpen(false)} type="button" aria-label="Close checkout" />
-          <div className="relative z-[1] w-full max-w-lg rounded-xl bg-[#fffdf9] shadow-2xl">
-            <button className="absolute right-4 top-4 z-10 grid size-9 place-items-center rounded-full bg-[#faf7f1] text-2xl text-[#403a34]" onClick={() => setCheckoutOpen(false)} type="button" aria-label="Close checkout">×</button>
-            <div className="p-7 sm:p-9">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#b45535]">Review</span>
-              <h2 className="mt-1 font-serif text-3xl font-normal" id="checkoutTitle">Your Order</h2>
-              <div className="mt-6 grid max-h-72 gap-2 overflow-y-auto">
-                {cartItems.map(({ id, dish, quantity }) => (
-                  <div className="grid grid-cols-[52px_1fr_auto] items-center gap-3 rounded-md border border-[#e9e1d8] bg-white p-2.5" key={id}>
-                    {imageSource(dish) && <img className="size-[52px] rounded object-cover" src={imageSource(dish)} alt="" />}
-                    <div><div className="font-serif text-sm text-[#403a34]">{dish.title}</div><div className="mt-1 text-[11px] text-[#817970]">{dish.price} × {quantity}</div></div>
-                    <strong className="text-xs text-[#403a34]">${(getPriceValue(dish.price) * quantity).toFixed(2)}</strong>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 flex justify-between border-t border-[#ebe4db] pt-4 font-serif text-base text-[#403a34]"><span>Total</span><strong className="font-normal">${total.toFixed(2)}</strong></div>
-              <p className="mt-3 text-xs text-[#a43e2d]" role="alert">{checkoutError}</p>
-              <button className="mt-2 w-full rounded bg-[#c8542c] px-4 py-3.5 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60" disabled={isSubmitting} onClick={submitOrder} type="button">
-                {isSubmitting ? "PLACING ORDER..." : "BUY"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <CheckoutModal
+          cartItems={cartItems}
+          total={total}
+          onClose={() => {
+            setCheckoutOpen(false);
+            onClose();
+          }}
+          onSubmit={submitOrder}
+        />
       )}
     </>
   );
@@ -271,13 +244,13 @@ export function MenuPage() {
     setCart(changeCartItem(cart, id, difference));
   }
 
-  async function placeOrder(items, total) {
+  async function placeOrder(items, total, checkoutDetails) {
     if (!user) {
       navigate(ROUTES.LOGIN, { state: { redirectTo: ROUTES.MENU } });
       return;
     }
 
-    await createOrder(user, items, total);
+    await createOrder(user, items, total, checkoutDetails);
     setCart([]);
     setMessage("Your order has been placed.");
   }

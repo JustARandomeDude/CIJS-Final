@@ -42,7 +42,7 @@ export async function getUserOrders(userId) {
   return orders.filter((order) => order.userId === String(userId));
 }
 
-export function createOrder(user, items, total) {
+export function createOrder(user, items, total, checkoutDetails = {}) {
   const userId = user.recordId || user.id;
   if (!userId) {
     throw new Error("Cannot create an order: user id is missing.");
@@ -51,13 +51,17 @@ export function createOrder(user, items, total) {
   return createResourceRecord(ORDER_RESOURCE, {
     orderNumber: `ORD-${Date.now()}`,
     userId: String(userId),
-    customerName: user.name || "",
+    customerName: checkoutDetails.fullName || user.name || "",
+    phone: checkoutDetails.phone || "",
+    address: checkoutDetails.address || "",
+    notes: checkoutDetails.notes || "",
     createdAt: new Date().toISOString(),
     items: items.map(({ dish, quantity }) => ({
       menuItemId: dish.id,
       name: dish.title,
       quantity,
       unitPrice: getPriceValue(dish.price),
+      image: dish.image || "",
     })),
     total: Number(total),
     status: "New",
@@ -79,5 +83,6 @@ export async function updateOrderStatus(recordId, status) {
 
   const orderData = { ...order, status };
   delete orderData._id;
+  delete orderData.id;
   await updateResourceRecord(ORDER_RESOURCE, recordId, orderData);
 }

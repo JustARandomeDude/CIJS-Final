@@ -61,6 +61,9 @@ function extractRecords(value, resourceName) {
   }
 
   if (!value || typeof value !== "object") return [];
+  if (value.name === resourceName && Array.isArray(value.data)) {
+    return value.data.flatMap((item) => extractRecords(item, resourceName));
+  }
   if (isResourceRecord(value, resourceName)) return [value];
 
   return Object.values(value).flatMap((item) =>

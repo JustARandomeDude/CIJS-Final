@@ -9,6 +9,7 @@ import {
   getUserOrders,
   removeOrder,
   updateOrderStatus,
+  OrderDetailsModal,
 } from "../features/orders/index.js";
 import { updateProfile } from "../features/profile/index.js";
 import { useAuth } from "../features/auth/index.js";
@@ -28,20 +29,6 @@ const MANAGER_TABS = [
   ...STAFF_TABS,
   { id: "menu-management", icon: "♜", label: "Menu Management" },
 ];
-
-// Đơn mẫu chỉ dùng để minh họa khi chưa có đơn thật.
-const EXAMPLE_ORDER = {
-  id: "ORD-DEMO-001",
-  customerName: "Demo Customer",
-  createdAt: "Today, 12:30 PM",
-  items: [
-    { name: "Phở Bò", quantity: 2 },
-    { name: "Gỏi Cuốn", quantity: 1 },
-  ],
-  total: 42,
-  status: "Preparing",
-  isExample: true,
-};
 
 // Menu bên trái cho phép chuyển giữa hồ sơ và các chức năng khác.
 function AccountSidebar({
@@ -250,6 +237,61 @@ function getNewestOrders(orders) {
   );
 }
 
+function OrderItems({ items }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hasMoreItems = items.length > 3;
+  const visibleItems = isExpanded ? items : items.slice(0, 3);
+
+  if (items.length === 0) {
+    return <p className="mt-2 text-xs text-[#817970]">No items listed.</p>;
+  }
+
+  return (
+    <div className="mt-2 grid justify-items-start gap-1 text-xs text-[#817970]">
+      {visibleItems.map((item, index) => (
+        <p key={`${item.name || item.title || "item"}-${index}`}>
+          {item.name || item.title || "Menu item"} × {item.quantity}
+        </p>
+      ))}
+      {hasMoreItems && (
+        <button
+          aria-expanded={isExpanded}
+          className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#c8542c] hover:underline"
+          onClick={() => setIsExpanded((expanded) => !expanded)}
+          type="button"
+        >
+          {isExpanded ? "Show fewer" : `Show ${items.length - 3} more`}
+          <span aria-hidden="true">{isExpanded ? "▴" : "▾"}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function formatOrderTotal(order) {
+  if (order.total !== undefined && order.total !== null && order.total !== "") {
+    const total = Number(order.total);
+    if (Number.isFinite(total)) return `$${total.toFixed(2)}`;
+  }
+
+  let hasItemPrices = false;
+  const totalFromItems = order.items.reduce((total, item) => {
+    const rawPrice = item.unitPrice ?? item.price;
+    if (rawPrice === undefined || rawPrice === null || rawPrice === "") {
+      return total;
+    }
+
+    const price = Number(String(rawPrice).replace(/[^0-9.-]/g, ""));
+    const quantity = Number(item.quantity);
+    if (!Number.isFinite(price) || !Number.isFinite(quantity)) return total;
+
+    hasItemPrices = true;
+    return total + price * quantity;
+  }, 0);
+
+  return hasItemPrices ? `$${totalFromItems.toFixed(2)}` : "—";
+}
+
 // Danh sách đơn hàng, dùng được ở trang khách hàng và trang nhân viên.
 function OrderList({ orders, onRemove, isBusy }) {
   if (orders.length === 0) {
@@ -345,11 +387,6 @@ function OrderHistory({ user, isStaffPage }) {
   }, [isStaffPage, userId]);
 
   async function handleRemoveOrder(orderId) {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this order? This action cannot be undone.",
-    );
-    if (!confirmed) return;
-
     setBusyOrderId(orderId);
     setError("");
     try {
@@ -391,6 +428,7 @@ function ActiveOrders() {
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [detailsOrderId, setDetailsOrderId] = useState(null);
   const [busyOrderId, setBusyOrderId] = useState("");
   const [error, setError] = useState("");
 
@@ -418,19 +456,17 @@ function ActiveOrders() {
   async function handleUpdateStatus(newStatus) {
     if (!selectedOrderId) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to update this order to ${newStatus}?`,
-    );
-    if (!confirmed) {
-      setSelectedOrderId(null);
-      return;
-    }
-
     setBusyOrderId(selectedOrderId);
     setError("");
     try {
       await updateOrderStatus(selectedOrderId, newStatus);
-      setOrders(await getOrders());
+      setOrders((currentOrders) =>
+        currentOrders.map((order) =>
+          order.recordId === selectedOrderId
+            ? { ...order, status: newStatus }
+            : order,
+        ),
+      );
       setSelectedOrderId(null);
     } catch (updateError) {
       console.error("Updating order status failed:", updateError);
@@ -441,16 +477,13 @@ function ActiveOrders() {
   }
 
   async function handleRemoveOrder(orderId) {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this order? This action cannot be undone.",
-    );
-    if (!confirmed) return;
-
     setBusyOrderId(orderId);
     setError("");
     try {
       await removeOrder(orderId);
-      setOrders(await getOrders());
+      setOrders((currentOrders) =>
+        currentOrders.filter((order) => order.recordId !== orderId),
+      );
     } catch (removeError) {
       console.error("Removing order failed:", removeError);
       setError("Could not remove the order. Please try again.");
@@ -459,9 +492,7 @@ function ActiveOrders() {
     }
   }
 
-  const displayedOrders = orders.length
-    ? getNewestOrders(orders)
-    : [EXAMPLE_ORDER];
+  const displayedOrders = getNewestOrders(orders);
 
   return (
     <>
@@ -479,34 +510,26 @@ function ActiveOrders() {
         {error && <p className="mt-5 text-xs text-[#a43e2d]" role="alert">{error}</p>}
         {isLoading ? (
           <p className="py-7 text-xs text-[#918981]">Loading active orders...</p>
-        ) : !error && <div className="mt-8 grid gap-4">
+        ) : orders.length === 0 && !error ? (
+          <p className="py-7 text-xs text-[#918981]">No active orders.</p>
+        ) : orders.length > 0 && <div className="mt-8 grid gap-4">
           {displayedOrders.map((order) => (
             <div
               className="flex flex-col justify-between gap-5 rounded-lg border border-[#2a201b] p-5 sm:flex-row sm:items-center"
-              key={order.id}
+              key={order.recordId}
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <strong className="text-sm">{order.id}</strong>
-                  {order.isExample && (
-                    <span className="rounded bg-[#f7e8e1] px-2 py-1 text-[9px] font-semibold tracking-[0.08em] text-[#c8542c]">
-                      EXAMPLE
-                    </span>
-                  )}
                   <span className="text-[11px] text-[#918981]">
                     {formatOrderDate(order.createdAt)}
                   </span>
                   <span
-                    className={`rounded-full border px-2.5 py-1 text-[10px] ${getOrderStatusStyle(order.status)}`}
+                    className={`rounded-full px-2.5 py-1 text-[10px] ${getOrderStatusStyle(order.status)}`}
                   >
-                    {order.status}
+                    {order.status || "Unknown"}
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-[#817970]">
-                  {order.items
-                    .map((item) => `${item.quantity}x ${item.name}`)
-                    .join(", ")}
-                </p>
+                <OrderItems items={order.items} />
                 {order.customerName && (
                   <p className="mt-1 text-xs text-[#817970]">
                     Customer: {order.customerName}
@@ -516,28 +539,34 @@ function ActiveOrders() {
 
               <div className="grid justify-items-start gap-3 sm:justify-items-end">
                 <strong className="font-serif text-lg font-normal">
-                  ${Number(order.total).toFixed(2)}
+                  {formatOrderTotal(order)}
                 </strong>
-                {!order.isExample && (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c] disabled:cursor-wait disabled:opacity-60"
-                      disabled={Boolean(busyOrderId)}
-                      onClick={() => setSelectedOrderId(order.recordId)}
-                      type="button"
-                    >
-                      SET STATUS
-                    </button>
-                    <button
-                      className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
-                      disabled={Boolean(busyOrderId)}
-                      onClick={() => handleRemoveOrder(order.recordId)}
-                      type="button"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="rounded border border-[#c8542c] bg-white px-3 py-2 text-[10px] font-semibold text-[#c8542c] hover:bg-[#fff3ed] disabled:cursor-wait disabled:opacity-60"
+                    disabled={Boolean(busyOrderId)}
+                    onClick={() => setDetailsOrderId(order.recordId)}
+                    type="button"
+                  >
+                    VIEW DETAILS
+                  </button>
+                  <button
+                    className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c] disabled:cursor-wait disabled:opacity-60"
+                    disabled={Boolean(busyOrderId)}
+                    onClick={() => setSelectedOrderId(order.recordId)}
+                    type="button"
+                  >
+                    SET STATUS
+                  </button>
+                  <button
+                    className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
+                    disabled={Boolean(busyOrderId)}
+                    onClick={() => handleRemoveOrder(order.recordId)}
+                    type="button"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -572,13 +601,10 @@ function ActiveOrders() {
             <h2 className="mt-3 font-serif text-2xl font-normal" id="statusTitle">
               Update Order
             </h2>
-            <p className="mt-1 text-xs text-[#918981]">
-              {orders.find((order) => order.recordId === selectedOrderId)?.id || selectedOrderId}
-            </p>
             <div className="mt-6 grid gap-2">
               {["New", "Preparing", "Ready", "Completed"].map((status) => (
                 <button
-                  className="rounded border border-[#e4d9d0] bg-[#fbf7f2] px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] hover:border-[#c8542c] hover:text-[#c8542c]"
+                  className={`rounded border border-[#e4d9d0] px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] transition-colors hover:brightness-95 ${getOrderStatusStyle(status)}`}
                   disabled={Boolean(busyOrderId)}
                   key={status}
                   onClick={() => handleUpdateStatus(status)}
@@ -590,6 +616,12 @@ function ActiveOrders() {
             </div>
           </div>
         </div>
+      )}
+      {detailsOrderId && (
+        <OrderDetailsModal
+          order={orders.find((order) => order.recordId === detailsOrderId)}
+          onClose={() => setDetailsOrderId(null)}
+        />
       )}
     </>
   );
