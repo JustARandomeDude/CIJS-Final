@@ -44,9 +44,7 @@ function AuthPage({ onLogin }) {
 
           {!isSignUp && (
             <div className="mt-4 rounded bg-[#f7f3ec] p-3 text-[10px] leading-5 text-[#6e6961]">
-              <p>Demo customer: customer1@moc.test / customer123</p>
-              <p>Demo staff: staff1@moc.test / staff123</p>
-              <p>Demo manager: manager1@moc.test / manager123</p>
+              <p>Please log in to place an order.</p>
             </div>
           )}
 

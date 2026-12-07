@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ROUTES } from "../../../constants/routes.js";
-import { getOrders, getUserOrders, removeOrder } from "../../../features/orders/index.js";
+import { getUserOrders, removeOrder } from "../../../features/orders/index.js";
 import { updateProfile } from "../../../features/profile/index.js";
 import { useAuth } from "../../../features/auth/index.js";
 import {
@@ -294,7 +294,7 @@ export function OrderList({ orders, onRemove, isBusy }) {
   );
 }
 
-// Khách chỉ xem đơn của mình; staff có thể xem toàn bộ lịch sử.
+// Mỗi tài khoản chỉ xem lịch sử đơn gắn với chính user đó.
 export function OrderHistory({ user, isStaffPage }) {
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -302,11 +302,10 @@ export function OrderHistory({ user, isStaffPage }) {
   const [error, setError] = useState("");
   const userId = user.recordId || user.id;
 
-  // Customer tải đơn theo id của mình; staff tải toàn bộ đơn, và bỏ cập nhật sau unmount.
+  // Tải đơn theo id của user; danh sách toàn bộ đơn chỉ có ở Active Orders.
   useEffect(() => {
     let isMounted = true;
-    const loadOrders = isStaffPage ? getOrders() : getUserOrders(userId);
-    loadOrders
+    getUserOrders(userId)
       .then((loadedOrders) => {
         if (isMounted) {
           setOrders(loadedOrders);
@@ -326,17 +325,15 @@ export function OrderHistory({ user, isStaffPage }) {
     return () => {
       isMounted = false;
     };
-  }, [isStaffPage, userId]);
+  }, [userId]);
 
-  // Xóa đơn rồi tải lại nguồn dữ liệu tương ứng để giao diện khớp với API.
+  // Xóa đơn rồi tải lại lịch sử của user để giao diện khớp với API.
   async function handleRemoveOrder(orderId) {
     setBusyOrderId(orderId);
     setError("");
     try {
       await removeOrder(orderId);
-      setOrders(
-        isStaffPage ? await getOrders() : await getUserOrders(userId),
-      );
+      setOrders(await getUserOrders(userId));
     } catch (removeError) {
       console.error("Removing order failed:", removeError);
       setError("Could not remove the order. Please try again.");
