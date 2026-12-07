@@ -1,6 +1,7 @@
 // Chuyển dữ liệu form thành schema Menu API và cung cấp thao tác thêm/sửa món.
 import {
   createResourceRecord,
+  deleteResourceRecord,
   updateResourceRecord,
 } from "../../../api/apiClient.js";
 import { getPriceValue } from "../../menu/services/menuService.js";
@@ -24,4 +25,8 @@ export function addMenuItem(menuItem) {
 
 export function updateMenuItem(recordId, menuItem) {
   return updateResourceRecord("Menu", recordId, toMenuRecord(menuItem));
+}
+
+export function deleteMenuItem(recordId) {
+  return deleteResourceRecord("Menu", recordId);
 }

@@ -9,17 +9,59 @@ function AuthPage({ onLogin }) {
   const isSignUp = location.pathname === ROUTES.SIGNUP;
   const navigate = useNavigate();
 
+  let pageTitle;
+  let pageDescription;
+  let accountPrompt;
+  let buttonLabel;
+  let authForm;
+
+  if (isSignUp) {
+    pageTitle = "Join Mộc";
+    pageDescription = "Create an account to explore more.";
+    accountPrompt = "Already have an account?";
+    buttonLabel = "Sign in";
+    authForm = <SignupForm onLogin={handleLogin} />;
+  } else {
+    pageTitle = "Welcome Back";
+    pageDescription = "Sign in to access your account.";
+    accountPrompt = "Don't have an account?";
+    buttonLabel = "Sign up";
+    authForm = <LoginForm onLogin={handleLogin} />;
+  }
+
+  let loginNotice = null;
+  if (!isSignUp) {
+    loginNotice = (
+      <div className="mt-4 rounded bg-[#f7f3ec] p-3 text-[10px] leading-5 text-[#6e6961]">
+        <p>Please log in to place an order.</p>
+      </div>
+    );
+  }
+
   // Chọn nơi đến sau đăng nhập: quay lại menu nếu được yêu cầu, nếu không theo role.
   // Báo cho App biết người dùng đã đăng nhập, rồi chuyển đúng trang.
   function handleLogin(user) {
     onLogin(user);
-    const destination =
-      location.state?.redirectTo === ROUTES.MENU
-        ? ROUTES.MENU
-        : user.role === "staff" || user.role === "manager"
-          ? ROUTES.STAFF
-          : ROUTES.ACCOUNT;
+    let destination;
+    if (location.state?.redirectTo === ROUTES.MENU) {
+      destination = ROUTES.MENU;
+    } else if (user.role === "staff" || user.role === "manager") {
+      destination = ROUTES.STAFF;
+    } else {
+      destination = ROUTES.ACCOUNT;
+    }
     navigate(destination, { replace: true });
+  }
+
+  function handleAuthModeChange() {
+    let destination;
+    if (isSignUp) {
+      destination = ROUTES.LOGIN;
+    } else {
+      destination = ROUTES.SIGNUP;
+    }
+
+    navigate(destination, { state: location.state });
   }
 
   return (
@@ -34,38 +76,24 @@ function AuthPage({ onLogin }) {
         </Link>
         <section className="mx-auto mt-[72px] w-full max-w-[380px] rounded-lg border border-[#e5ddd4] bg-white px-6 py-8 shadow-[0_8px_24px_rgba(37,28,20,0.12)] sm:mt-[100px] sm:px-9">
           <h1 className="text-center font-serif text-[32px] font-normal">
-            {isSignUp ? "Join Mộc" : "Welcome Back"}
+            {pageTitle}
           </h1>
           <p className="mt-1 text-center text-xs text-[#a59d95]">
-            {isSignUp
-              ? "Create an account to explore more."
-              : "Sign in to access your account."}
+            {pageDescription}
           </p>
 
-          {!isSignUp && (
-            <div className="mt-4 rounded bg-[#f7f3ec] p-3 text-[10px] leading-5 text-[#6e6961]">
-              <p>Please log in to place an order.</p>
-            </div>
-          )}
+          {loginNotice}
 
-          {isSignUp ? (
-            <SignupForm onLogin={handleLogin} />
-          ) : (
-            <LoginForm onLogin={handleLogin} />
-          )}
+          {authForm}
 
           <p className="mt-6 text-center text-xs text-[#817970]">
-            {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
+            {accountPrompt}{" "}
             <button
               className="cursor-pointer border-0 border-b border-[#817970] bg-transparent p-0 text-inherit hover:text-[#c8542c]"
-              onClick={() =>
-                navigate(isSignUp ? ROUTES.LOGIN : ROUTES.SIGNUP, {
-                  state: location.state,
-                })
-              }
+              onClick={handleAuthModeChange}
               type="button"
             >
-              {isSignUp ? "Sign in" : "Sign up"}
+              {buttonLabel}
             </button>
           </p>
         </section>

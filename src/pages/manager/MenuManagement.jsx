@@ -1,13 +1,18 @@
 // Cho manager xem danh sách món, chuyển sang form thêm/sửa và đồng bộ Menu API.
 import { useEffect, useState } from "react";
-import { addMenuItem, updateMenuItem } from "../../features/admin/index.js";
+import {
+  addMenuItem,
+  deleteMenuItem,
+  updateMenuItem,
+} from "../../features/admin/index.js";
 import { getMenuItems } from "../../features/menu/services/menuService.js";
 
 // Form này dùng chung cho thêm mới và chỉnh sửa; item có giá trị thì điền dữ liệu sẵn.
-function MenuItemForm({ item, onCancel, onSaved }) {
+function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Đọc các field của form, chuẩn hóa giá và tách nguyên liệu thành mảng trước khi lưu.
   async function handleSubmit(event) {
@@ -46,6 +51,25 @@ function MenuItemForm({ item, onCancel, onSaved }) {
       setMessageIsError(true);
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!item || !window.confirm(`Delete "${item.title}" from the menu?`)) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setMessage("");
+    try {
+      await deleteMenuItem(item.id);
+      onDeleted(item.title);
+    } catch (error) {
+      console.error("Deleting menu item failed:", error);
+      setMessage("Could not delete the menu item. Please try again.");
+      setMessageIsError(true);
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -176,26 +200,38 @@ function MenuItemForm({ item, onCancel, onSaved }) {
           />
         </div>
 
-        <button
-          className="w-max rounded bg-[#c8542c] px-5 py-3 text-xs font-semibold tracking-[0.08em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60"
-          disabled={isSubmitting}
-          type="submit"
-        >
-          {isSubmitting
-            ? "SAVING..."
-            : item
-              ? "▣ UPDATE MENU ITEM"
-              : "＋ SAVE MENU ITEM"}
-        </button>
-        <button
-          className="w-max rounded border border-[#e4d9d0] px-5 py-3 text-xs font-semibold tracking-[0.08em] text-[#504842] hover:bg-[#fbf7f2]"
-          disabled={isSubmitting}
-          onClick={onCancel}
-          type="button"
-        >
-          CANCEL
-        </button>
-        <p className={`self-center text-xs ${messageIsError ? "text-[#a43e2d]" : "text-emerald-600"}`} role={messageIsError ? "alert" : "status"}>
+        <div className="flex flex-wrap gap-3 md:col-span-2">
+          <button
+            className="w-max rounded bg-[#c8542c] px-5 py-3 text-xs font-semibold tracking-[0.08em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60"
+            disabled={isSubmitting || isDeleting}
+            type="submit"
+          >
+            {isSubmitting
+              ? "SAVING..."
+              : item
+                ? "▣ UPDATE MENU ITEM"
+                : "＋ SAVE MENU ITEM"}
+          </button>
+          <button
+            className="w-max rounded border border-[#e4d9d0] px-5 py-3 text-xs font-semibold tracking-[0.08em] text-[#504842] hover:bg-[#fbf7f2] disabled:cursor-wait disabled:opacity-60"
+            disabled={isSubmitting || isDeleting}
+            onClick={onCancel}
+            type="button"
+          >
+            CANCEL
+          </button>
+          {item && (
+            <button
+              className="w-max rounded border border-red-300 bg-red-50 px-5 py-3 text-xs font-semibold tracking-[0.08em] text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
+              disabled={isSubmitting || isDeleting}
+              onClick={handleDelete}
+              type="button"
+            >
+              {isDeleting ? "DELETING..." : "DELETE MENU ITEM"}
+            </button>
+          )}
+        </div>
+        <p className={`self-center text-xs md:col-span-2 ${messageIsError ? "text-[#a43e2d]" : "text-emerald-600"}`} role={messageIsError ? "alert" : "status"}>
           {message}
         </p>
       </form>
@@ -247,6 +283,19 @@ export function MenuManagement() {
     }
   }
 
+  async function handleDeleted(title) {
+    setEditingItem(null);
+    setIsAdding(false);
+    setMessage(`${title} was deleted from the menu.`);
+    setListError("");
+    try {
+      setDishes(await getMenuItems());
+    } catch (error) {
+      console.error("Could not refresh menu items after deleting:", error);
+      setListError("The item was deleted, but the menu list could not be refreshed.");
+    }
+  }
+
   // Chỉ một chế độ được render: form thêm, form sửa hoặc bảng danh sách.
   if (isAdding || editingItem) {
     return (
@@ -257,6 +306,7 @@ export function MenuManagement() {
           setEditingItem(null);
           setIsAdding(false);
         }}
+        onDeleted={handleDeleted}
         onSaved={handleSaved}
       />
     );
