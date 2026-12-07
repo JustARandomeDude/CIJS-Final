@@ -12,6 +12,7 @@ import AuthPage from "./pages/AuthPage.jsx";
 import { UserAccountPage } from "./pages/user/UserAccountPage.jsx";
 import { StaffDashboardPage } from "./pages/staff/StaffDashboardPage.jsx";
 import { ManagerDashboardPage } from "./pages/manager/ManagerDashboardPage.jsx";
+import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -92,7 +93,7 @@ function App() {
           path="/pages/account/staff.html"
           element={<Navigate to={ROUTES.STAFF} replace />}
         />
-        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+        <Route path="*" element={<NotFoundPage user={user} />} />
       </Routes>
     </AuthContext.Provider>
   );
