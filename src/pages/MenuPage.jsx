@@ -1,18 +1,18 @@
 // Giao diện menu, lọc món và giỏ hàng; xử lý dữ liệu nằm trong các service.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { NavigationBar } from "../../../components/navigation/index.js";
-import { ROUTES } from "../../../constants/routes.js";
-import { useAuth } from "../../auth/index.js";
+import { NavigationBar } from "../components/navigation/index.js";
+import { ROUTES } from "../constants/routes.js";
+import { useAuth } from "../features/auth/index.js";
 import {
   addCartItem,
   changeCartItem,
   getMenuItems,
   getPriceValue,
   normalizeCategory,
-} from "../services/menuService.js";
-import { createOrder } from "../../orders/index.js";
-import { CheckoutModal } from "./CheckoutModal.jsx";
+} from "../features/menu/services/menuService.js";
+import { createOrder } from "../features/orders/index.js";
+import { CheckoutModal } from "../features/menu/components/CheckoutModal.jsx";
 
 const categories = [
   ["all", "All"],
@@ -199,11 +199,14 @@ export function MenuPage() {
     [dishes],
   );
   // Áp dụng đồng thời điều kiện danh mục và chuỗi tìm kiếm trên tên/mô tả/danh mục.
+  const query = search.trim().toLowerCase();
   const filteredDishes = dishes.filter((dish) => {
     const matchesCategory = category === "all" || normalizeCategory(dish.category) === category;
-    const query = search.trim().toLowerCase();
     const matchesSearch = `${dish.title} ${dish.description} ${dish.category}`.toLowerCase().includes(query);
-    return matchesCategory && matchesSearch;
+    if (matchesCategory && matchesSearch) {
+      return true;
+    }
+    return false;
   });
   // Tính tổng số món trong giỏ để hiển thị badge và nút mở giỏ.
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);

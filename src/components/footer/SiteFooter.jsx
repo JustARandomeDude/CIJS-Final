@@ -3,10 +3,18 @@ import { Link } from "react-router";
 import { ROUTES } from "../../constants/routes.js";
 
 export function SiteFooter({ user }) {
-  const accountRoute =
-    user?.role === "staff" || user?.role === "manager"
-      ? ROUTES.STAFF
-      : ROUTES.ACCOUNT;
+  // Nhân viên và quản lý dùng trang nhân viên; khách hàng dùng trang tài khoản.
+  let accountRoute = ROUTES.ACCOUNT;
+  if (user?.role === "staff" || user?.role === "manager") {
+    accountRoute = ROUTES.STAFF;
+  }
+
+  let accountLinkRoute = ROUTES.LOGIN;
+  let accountLinkText = "Sign in";
+  if (user) {
+    accountLinkRoute = accountRoute;
+    accountLinkText = "My account";
+  }
 
   return (
     <footer id="visit" className="bg-[#16130f] px-6 pb-8 pt-16 text-[#f2efe9] sm:px-[8vw] sm:pt-20">
@@ -41,8 +49,8 @@ export function SiteFooter({ user }) {
         <span>© 2026 Mộc Restaurant. All rights reserved. :) </span>
         <div className="flex gap-6">
           <Link className="hover:text-white" to={ROUTES.MENU}>Menu</Link>
-          <Link className="hover:text-white" to={user ? accountRoute : ROUTES.LOGIN}>
-            {user ? "My account" : "Sign in"}
+          <Link className="hover:text-white" to={accountLinkRoute}>
+            {accountLinkText}
           </Link>
         </div>
       </div>

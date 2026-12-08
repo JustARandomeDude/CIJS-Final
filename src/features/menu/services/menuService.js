@@ -23,6 +23,17 @@ export async function getMenuItems() {
       throw new Error(`Menu item "${title}" has an invalid price.`);
     }
 
+    let ingredients = [];
+    // API có thể trả nguyên liệu dạng mảng hoặc chuỗi cách nhau bằng dấu phẩy.
+    if (Array.isArray(dish.ingredients)) {
+      ingredients = dish.ingredients;
+    } else if (typeof dish.ingredients === "string") {
+      ingredients = dish.ingredients
+        .split(",")
+        .map((ingredient) => ingredient.trim())
+        .filter(Boolean);
+    }
+
     return {
       ...dish,
       id: String(id),
@@ -30,11 +41,7 @@ export async function getMenuItems() {
       description: dish.description || dish.desc || "",
       story: dish.story || dish.history || "",
       price: `$${priceValue.toFixed(2)}`,
-      ingredients: Array.isArray(dish.ingredients)
-        ? dish.ingredients
-        : typeof dish.ingredients === "string"
-          ? dish.ingredients.split(",").map((ingredient) => ingredient.trim()).filter(Boolean)
-          : [],
+      ingredients,
     };
   });
 }

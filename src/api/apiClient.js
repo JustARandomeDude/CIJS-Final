@@ -32,8 +32,11 @@ async function request(resourceName, { recordId, method = "GET", data } = {}) {
   const result = await readBody(response);
 
   if (!response.ok) {
-    const detail =
-      typeof result === "string" ? result : result?.message || result?.error;
+    let detail = result;
+    if (typeof result !== "string") {
+      detail = result?.message || result?.error;
+    }
+
     throw new Error(
       `API ${method} ${resourceName} failed: ${response.status} ${response.statusText}${
         detail ? ` - ${detail}` : ""
@@ -52,8 +55,15 @@ function isResourceRecord(value, resourceName) {
 
   if (resourceName === "Menu") {
     const hasName = typeof value.name === "string" || typeof value.title === "string";
-    const hasMenuFields = ["price", "category", "desc", "history", "ingredients"]
-      .some((field) => field in value);
+    let hasMenuFields = false;
+    const menuFields = ["price", "category", "desc", "history", "ingredients"];
+    for (const field of menuFields) {
+      if (field in value) {
+        hasMenuFields = true;
+        break;
+      }
+    }
+
     return hasName && hasMenuFields;
   }
 
@@ -63,18 +73,28 @@ function isResourceRecord(value, resourceName) {
 // Tách record lồng nhau trong các định dạng response phổ biến của API.
 function extractRecords(value, resourceName) {
   if (Array.isArray(value)) {
-    return value.flatMap((item) => extractRecords(item, resourceName));
+    const records = [];
+    for (const item of value) {
+      records.push(...extractRecords(item, resourceName));
+    }
+    return records;
   }
 
   if (!value || typeof value !== "object") return [];
   if (value.name === resourceName && Array.isArray(value.data)) {
-    return value.data.flatMap((item) => extractRecords(item, resourceName));
+    const records = [];
+    for (const item of value.data) {
+      records.push(...extractRecords(item, resourceName));
+    }
+    return records;
   }
   if (isResourceRecord(value, resourceName)) return [value];
 
-  return Object.values(value).flatMap((item) =>
-    extractRecords(item, resourceName),
-  );
+  const records = [];
+  for (const item of Object.values(value)) {
+    records.push(...extractRecords(item, resourceName));
+  }
+  return records;
 }
 
 // Kiểm tra resource thô mà không biến lỗi HTTP thành kết quả thành công.

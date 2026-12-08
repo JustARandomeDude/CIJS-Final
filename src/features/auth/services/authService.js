@@ -9,11 +9,13 @@ const USERS_RESOURCE = "Users";
 // Chỉ đưa thông tin cần cho giao diện ra ngoài, đồng thời chuẩn hóa role cũ.
 function makePublicUser(user) {
   const validRoles = ["customer", "staff", "manager"];
-  const role = validRoles.includes(user.role)
-    ? user.role
-    : user.staff
-      ? "staff"
-      : "customer";
+  let role = "customer";
+  // Nếu role không hợp lệ, dùng quy tắc cũ để tránh thay đổi quyền người dùng.
+  if (validRoles.includes(user.role)) {
+    role = user.role;
+  } else if (user.staff) {
+    role = "staff";
+  }
 
   return {
     id: String(user.id ?? user._id),

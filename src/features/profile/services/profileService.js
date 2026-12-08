@@ -8,16 +8,23 @@ export async function updateProfile(user, newValues) {
   const users = await getResourceRecords("Users");
   // Bỏ qua chính record đang sửa rồi so trùng email/tên không phân biệt hoa thường.
   const duplicate = users.some((savedUser) => {
-    const isCurrentUser =
-      String(savedUser._id || savedUser.id) ===
-      String(user.recordId || user.id);
-    return (
-      !isCurrentUser &&
-      (String(savedUser.email || "").toLowerCase() ===
-        String(newValues.email || "").trim().toLowerCase() ||
-        String(savedUser.name || "").toLowerCase() ===
-          String(newValues.name || "").trim().toLowerCase())
-    );
+    const savedId = String(savedUser._id || savedUser.id);
+    const currentId = String(user.recordId || user.id);
+    if (savedId === currentId) {
+      return false;
+    }
+
+    const savedEmail = String(savedUser.email || "").toLowerCase();
+    const newEmail = String(newValues.email || "").trim().toLowerCase();
+    const savedName = String(savedUser.name || "").toLowerCase();
+    const newName = String(newValues.name || "").trim().toLowerCase();
+    if (savedEmail === newEmail) {
+      return true;
+    }
+    if (savedName === newName) {
+      return true;
+    }
+    return false;
   });
 
   if (duplicate) {

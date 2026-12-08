@@ -19,9 +19,13 @@ export function AccountSidebar({
   onSelectTab,
   isStaffPage,
 }) {
-  const introduction = isStaffPage
-    ? "Manage restaurant operations"
-    : "Manage your preferences";
+  let introduction = "Manage your preferences";
+  if (isStaffPage) {
+    introduction = "Manage restaurant operations";
+  }
+
+  const canOpenStaffDashboard =
+    (user.role === "staff" || user.role === "manager") && !isStaffPage;
 
   return (
     <aside>
@@ -46,7 +50,7 @@ export function AccountSidebar({
         ))}
       </nav>
 
-      {(user.role === "staff" || user.role === "manager") && !isStaffPage && (
+      {canOpenStaffDashboard && (
         <Link
           className="mx-3.5 mt-5 block text-xs text-[#c8542c]"
           to={ROUTES.STAFF}
@@ -105,11 +109,15 @@ export function ProfileCard({ user, isStaffPage, onProfileUpdate }) {
       setMessageIsError(false);
     } catch (error) {
       console.error("Profile update failed:", error);
-      setMessage(
+
+      // API có thể trả về lý do cụ thể; chỉ hiển thị nguyên văn lỗi đã biết.
+      if (
         error.message === "An account with that name or email already exists."
-          ? error.message
-          : "Could not update your profile. Please try again.",
-      );
+      ) {
+        setMessage(error.message);
+      } else {
+        setMessage("Could not update your profile. Please try again.");
+      }
       setMessageIsError(true);
     } finally {
       setIsSaving(false);

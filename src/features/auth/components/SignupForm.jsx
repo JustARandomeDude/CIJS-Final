@@ -5,6 +5,10 @@ import { signup } from "../services/authService.js";
 export function SignupForm({ onLogin }) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  let submitButtonLabel = "CREATE ACCOUNT";
+  if (isSubmitting) {
+    submitButtonLabel = "CREATING ACCOUNT...";
+  }
 
   // Lấy dữ liệu form, tạo tài khoản và báo kết quả lên component cha.
   async function handleSubmit(event) {
@@ -75,7 +79,7 @@ export function SignupForm({ onLogin }) {
       />
 
       <button className="mt-3 cursor-pointer rounded bg-[#c8542c] px-4 py-3 text-xs font-semibold tracking-[0.08em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60" disabled={isSubmitting} type="submit">
-        {isSubmitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+        {submitButtonLabel}
       </button>
       <p className="min-h-[18px] text-center text-xs text-[#a43e2d]" role="status">
         {message}

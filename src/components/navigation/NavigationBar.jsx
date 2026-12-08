@@ -9,11 +9,30 @@ export function NavigationBar() {
   const currentPath = location.pathname;
   const isSignUpPage = currentPath === ROUTES.SIGNUP;
   const isLoginPage = currentPath === ROUTES.LOGIN;
+  let authButtonLabel;
+  if (isSignUpPage) {
+    authButtonLabel = "SIGN IN";
+  } else if (isLoginPage) {
+    authButtonLabel = "SIGN UP";
+  } else {
+    authButtonLabel = "SIGN IN";
+  }
+
   // Staff và manager vào dashboard nhân viên; khách hàng vào trang tài khoản cá nhân.
-  const accountRoute =
-    user?.role === "staff" || user?.role === "manager"
-      ? ROUTES.STAFF
-      : ROUTES.ACCOUNT;
+  let accountRoute = ROUTES.ACCOUNT;
+  if (user?.role === "staff" || user?.role === "manager") {
+    accountRoute = ROUTES.STAFF;
+  }
+
+  let authButtonRoute = ROUTES.LOGIN;
+  if (isLoginPage) {
+    authButtonRoute = ROUTES.SIGNUP;
+  }
+
+  let accountIconRoute = ROUTES.LOGIN;
+  if (user) {
+    accountIconRoute = accountRoute;
+  }
 
   return (
     <header className="relative z-10 flex h-[76px] items-center justify-between border-b border-[#C04C28] bg-[#2A1F1A] px-4 text-white sm:px-10">
@@ -44,16 +63,16 @@ export function NavigationBar() {
         ) : (
           <Link
             className="whitespace-nowrap rounded-[4px] bg-[#C04C28] px-3 py-3 font-sans text-[10px] font-bold tracking-[0.06em] transition-colors hover:bg-[#d45b35] sm:px-6 sm:text-[12px] sm:tracking-[0.1em]"
-            to={isLoginPage ? ROUTES.SIGNUP : ROUTES.LOGIN}
+            to={authButtonRoute}
             state={location.state}
           >
-            {isSignUpPage || !isLoginPage ? "SIGN IN" : "SIGN UP"}
+            {authButtonLabel}
           </Link>
         )}
         <Link
           aria-label="Account"
           className="hidden size-[38px] items-center justify-center rounded-full border border-white/20 text-white/80 md:flex"
-          to={user ? accountRoute : ROUTES.LOGIN}
+          to={accountIconRoute}
         >
           <svg
             aria-hidden="true"

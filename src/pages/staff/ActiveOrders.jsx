@@ -82,6 +82,80 @@ export function ActiveOrders() {
 
   // Tạo danh sách mới nhất trước để render mà không thay đổi thứ tự trong state.
   const displayedOrders = getNewestOrders(orders);
+  let ordersContent;
+
+  // Tách ba trạng thái hiển thị để phần JSX chính chỉ lo việc vẽ.
+  if (isLoading) {
+    ordersContent = (
+      <p className="py-7 text-xs text-[#918981]">Loading active orders...</p>
+    );
+  } else if (orders.length === 0 && !error) {
+    ordersContent = (
+      <p className="py-7 text-xs text-[#918981]">No active orders.</p>
+    );
+  } else if (orders.length > 0) {
+    ordersContent = (
+      <div className="mt-8 grid gap-4">
+        {displayedOrders.map((order) => (
+          <div
+            className="flex flex-col justify-between gap-5 rounded-lg border border-[#2a201b] p-5 sm:flex-row sm:items-center"
+            key={order.recordId}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-[11px] text-[#918981]">
+                  {formatOrderDate(order.createdAt)}
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] ${getOrderStatusStyle(order.status)}`}
+                >
+                  {order.status || "Unknown"}
+                </span>
+              </div>
+              <OrderItems items={order.items} />
+              {order.customerName && (
+                <p className="mt-1 text-xs text-[#817970]">
+                  Customer: {order.customerName}
+                </p>
+              )}
+            </div>
+
+            <div className="grid justify-items-start gap-3 sm:justify-items-end">
+              <strong className="font-serif text-lg font-normal">
+                {formatOrderTotal(order)}
+              </strong>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="rounded border border-[#c8542c] bg-white px-3 py-2 text-[10px] font-semibold text-[#c8542c] hover:bg-[#fff3ed] disabled:cursor-wait disabled:opacity-60"
+                  disabled={Boolean(busyOrderId)}
+                  onClick={() => setDetailsOrderId(order.recordId)}
+                  type="button"
+                >
+                  VIEW DETAILS
+                </button>
+                <button
+                  className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c] disabled:cursor-wait disabled:opacity-60"
+                  disabled={Boolean(busyOrderId)}
+                  onClick={() => setSelectedOrderId(order.recordId)}
+                  type="button"
+                >
+                  SET STATUS
+                </button>
+                <button
+                  className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
+                  disabled={Boolean(busyOrderId)}
+                  onClick={() => handleRemoveOrder(order.recordId)}
+                  type="button"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -97,69 +171,7 @@ export function ActiveOrders() {
         </p>
 
         {error && <p className="mt-5 text-xs text-[#a43e2d]" role="alert">{error}</p>}
-        {isLoading ? (
-          <p className="py-7 text-xs text-[#918981]">Loading active orders...</p>
-        ) : orders.length === 0 && !error ? (
-          <p className="py-7 text-xs text-[#918981]">No active orders.</p>
-        ) : orders.length > 0 && <div className="mt-8 grid gap-4">
-          {displayedOrders.map((order) => (
-            <div
-              className="flex flex-col justify-between gap-5 rounded-lg border border-[#2a201b] p-5 sm:flex-row sm:items-center"
-              key={order.recordId}
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-[11px] text-[#918981]">
-                    {formatOrderDate(order.createdAt)}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] ${getOrderStatusStyle(order.status)}`}
-                  >
-                    {order.status || "Unknown"}
-                  </span>
-                </div>
-                <OrderItems items={order.items} />
-                {order.customerName && (
-                  <p className="mt-1 text-xs text-[#817970]">
-                    Customer: {order.customerName}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid justify-items-start gap-3 sm:justify-items-end">
-                <strong className="font-serif text-lg font-normal">
-                  {formatOrderTotal(order)}
-                </strong>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    className="rounded border border-[#c8542c] bg-white px-3 py-2 text-[10px] font-semibold text-[#c8542c] hover:bg-[#fff3ed] disabled:cursor-wait disabled:opacity-60"
-                    disabled={Boolean(busyOrderId)}
-                    onClick={() => setDetailsOrderId(order.recordId)}
-                    type="button"
-                  >
-                    VIEW DETAILS
-                  </button>
-                  <button
-                    className="rounded bg-[#2a201b] px-3 py-2 text-[10px] font-semibold tracking-[0.05em] text-white hover:bg-[#c8542c] disabled:cursor-wait disabled:opacity-60"
-                    disabled={Boolean(busyOrderId)}
-                    onClick={() => setSelectedOrderId(order.recordId)}
-                    type="button"
-                  >
-                    SET STATUS
-                  </button>
-                  <button
-                    className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
-                    disabled={Boolean(busyOrderId)}
-                    onClick={() => handleRemoveOrder(order.recordId)}
-                    type="button"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>}
+        {ordersContent}
       </article>
 
       {selectedOrderId && (

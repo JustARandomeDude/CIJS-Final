@@ -42,14 +42,21 @@ function AuthPage({ onLogin }) {
   // Báo cho App biết người dùng đã đăng nhập, rồi chuyển đúng trang.
   function handleLogin(user) {
     onLogin(user);
+
     let destination;
     if (location.state?.redirectTo === ROUTES.MENU) {
       destination = ROUTES.MENU;
-    } else if (user.role === "staff" || user.role === "manager") {
-      destination = ROUTES.STAFF;
     } else {
-      destination = ROUTES.ACCOUNT;
+      const isStaffOrManager =
+        user.role === "staff" || user.role === "manager";
+
+      if (isStaffOrManager) {
+        destination = ROUTES.STAFF;
+      } else {
+        destination = ROUTES.ACCOUNT;
+      }
     }
+
     navigate(destination, { replace: true });
   }
 

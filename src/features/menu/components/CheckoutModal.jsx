@@ -6,6 +6,12 @@ function imageSource(dish) {
   return dish.image || "";
 }
 
+// Đổi chuỗi giá có ký hiệu tiền tệ thành số để tính thành tiền từng dòng.
+function lineTotal(dish, quantity) {
+  const price = Number(dish.price.replace(/[^0-9.]/g, ""));
+  return price * quantity;
+}
+
 // Hiển thị form checkout và màn hình xác nhận sau khi API tạo đơn thành công.
 export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
   const [fullName, setFullName] = useState("");
@@ -133,7 +139,7 @@ export function CheckoutModal({ cartItems, total, onClose, onSubmit }) {
                         <p className="font-serif text-sm text-[#403a34]">{dish.title}</p>
                         <p className="mt-1 text-[11px] text-[#817970]">{dish.price} × {quantity}</p>
                       </div>
-                      <strong className="text-sm">${(Number(dish.price.replace(/[^0-9.]/g, "")) * quantity).toFixed(2)}</strong>
+                      <strong className="text-sm">${lineTotal(dish, quantity).toFixed(2)}</strong>
                     </div>
                   ))}
                 </div>

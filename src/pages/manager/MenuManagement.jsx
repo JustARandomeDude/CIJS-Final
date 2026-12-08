@@ -14,6 +14,13 @@ function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  let submitLabel = "＋ SAVE MENU ITEM";
+  if (isSubmitting) {
+    submitLabel = "SAVING...";
+  } else if (item) {
+    submitLabel = "▣ UPDATE MENU ITEM";
+  }
+
   // Đọc các field của form, chuẩn hóa giá và tách nguyên liệu thành mảng trước khi lưu.
   async function handleSubmit(event) {
     event.preventDefault();
@@ -33,7 +40,7 @@ function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
         .map((ingredient) => ingredient.trim())
         .filter((ingredient) => ingredient.length > 0),
     };
-
+    // Gọi API thêm hoặc cập nhật, hiển thị thông báo lỗi nếu thất bại.
     setIsSubmitting(true);
     setMessage("");
     try {
@@ -53,7 +60,7 @@ function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
       setIsSubmitting(false);
     }
   }
-
+  // Không làm gì nếu không có món đang sửa hoặc người dùng từ chối xác nhận.
   async function handleDelete() {
     if (!item || !window.confirm(`Delete "${item.title}" from the menu?`)) {
       return;
@@ -206,11 +213,7 @@ function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
             disabled={isSubmitting || isDeleting}
             type="submit"
           >
-            {isSubmitting
-              ? "SAVING..."
-              : item
-                ? "▣ UPDATE MENU ITEM"
-                : "＋ SAVE MENU ITEM"}
+            {submitLabel}
           </button>
           <button
             className="w-max rounded border border-[#e4d9d0] px-5 py-3 text-xs font-semibold tracking-[0.08em] text-[#504842] hover:bg-[#fbf7f2] disabled:cursor-wait disabled:opacity-60"

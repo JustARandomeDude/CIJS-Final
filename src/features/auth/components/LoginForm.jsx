@@ -5,6 +5,10 @@ import { login } from "../services/authService.js";
 export function LoginForm({ onLogin }) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  let submitButtonLabel = "SIGN IN";
+  if (isSubmitting) {
+    submitButtonLabel = "SIGNING IN...";
+  }
 
   // Đọc email/mật khẩu, gọi service và chuyển kết quả đăng nhập lên component cha.
   async function handleSubmit(event) {
@@ -61,7 +65,7 @@ export function LoginForm({ onLogin }) {
       />
 
       <button className="mt-3 cursor-pointer rounded bg-[#c8542c] px-4 py-3 text-xs font-semibold tracking-[0.08em] text-white hover:bg-[#a8431f] disabled:cursor-wait disabled:opacity-60" disabled={isSubmitting} type="submit">
-        {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
+        {submitButtonLabel}
       </button>
       <p className="min-h-[18px] text-center text-xs text-[#a43e2d]" role="status">
         {message}

@@ -6,7 +6,9 @@ export function OrderDetailsModal({ order, onClose }) {
   // Đăng ký thao tác đóng popup bằng bàn phím.
   useEffect(() => {
     function onKeyDown(event) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -14,7 +16,6 @@ export function OrderDetailsModal({ order, onClose }) {
 
   if (!order) return null;
 
-  // Chuẩn hóa danh sách món để popup không lỗi khi dữ liệu API thiếu items.
   const items = Array.isArray(order.items) ? order.items : [];
   // Chuyển tổng API thành số; phần hiển thị kiểm tra hợp lệ trước khi format tiền.
   const total = Number(order.total);
