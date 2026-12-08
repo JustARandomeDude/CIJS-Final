@@ -38,8 +38,7 @@ function AuthPage({ onLogin }) {
     );
   }
 
-  // Chọn nơi đến sau đăng nhập: quay lại menu nếu được yêu cầu, nếu không theo role.
-  // Báo cho App biết người dùng đã đăng nhập, rồi chuyển đúng trang.
+  // Chọn nơi đến sau đăng nhập
   function handleLogin(user) {
     onLogin(user);
 

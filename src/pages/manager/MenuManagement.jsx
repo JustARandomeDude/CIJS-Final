@@ -24,7 +24,7 @@ function MenuItemForm({ item, onCancel, onSaved, onDeleted }) {
   // Đọc các field của form, chuẩn hóa giá và tách nguyên liệu thành mảng trước khi lưu.
   async function handleSubmit(event) {
     event.preventDefault();
-
+    // chuẩn hóa dữ liệu từ form
     const form = event.currentTarget;
     const formData = new FormData(form);
     const title = String(formData.get("menuItemName")).trim();

@@ -18,6 +18,7 @@ export function ActiveOrders() {
   const [error, setError] = useState("");
 
   // Tải đơn một lần khi tab mở và tránh setState nếu component đã đóng.
+
   useEffect(() => {
     let isMounted = true;
     getOrders()
@@ -48,7 +49,7 @@ export function ActiveOrders() {
     try {
       await updateOrderStatus(selectedOrderId, newStatus);
       setOrders((currentOrders) =>
-        currentOrders.map((order) =>
+        currentOrders.map((order) =>// map các order 
           order.recordId === selectedOrderId
             ? { ...order, status: newStatus }
             : order,

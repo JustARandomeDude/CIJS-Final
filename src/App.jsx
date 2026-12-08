@@ -17,17 +17,17 @@ import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 function App() {
   const [user, setUser] = useState(null);
 
-  // Lưu người dùng sau khi form xác thực đăng nhập thành công.
+
   function handleLogin(nextUser) {
     setUser(nextUser);
   }
 
-  // Xóa phiên đăng nhập hiện tại khi người dùng sign out.
+
   function handleLogout() {
     setUser(null);
   }
 
-  // Đồng bộ hồ sơ mới vào state gốc để các trang dùng cùng thông tin.
+
   function handleProfileUpdate(nextUser) {
     setUser(nextUser);
   }
